@@ -1,0 +1,9 @@
+vendor/
+generated/
+generated-*/
+jobs/
+bundles/
+__pycache__/
+*.pyc
+*.log
+.venv/
