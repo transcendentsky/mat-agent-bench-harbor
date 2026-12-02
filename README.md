@@ -101,7 +101,7 @@ One trial of one generated task (run from this checkout):
 
 ```bash
 export PYTHONPATH="$ADAPTER_DIR"
-uvx --from harbor==0.24.0 harbor run -p generated/tasks -i <question-id> \
+uvx --from harbor==0.23.0 harbor run -p generated/tasks -i <question-id> \
   -a penguin_agent:PenguinAgent -m <provider>/<model_id> \
   --ak thinking=<level> --ak penguin_version=<penguin version> \
   --ak run_timeout=10m --ak max_turns=50 \
@@ -115,7 +115,7 @@ For a whole split, edit the placeholder `model_name` in `job-train.yaml` /
 
 ```bash
 export PYTHONPATH="$ADAPTER_DIR"
-uvx --from harbor==0.24.0 harbor run -c job-test.yaml \
+uvx --from harbor==0.23.0 harbor run -c job-test.yaml \
   --extra-docker-compose "$ADAPTER_DIR/shared-network.yaml" -y
 ```
 
