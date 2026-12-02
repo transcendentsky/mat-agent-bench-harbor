@@ -2,17 +2,21 @@
 """Tiny OpenAI-compatible judge proxy for Harbor MAT verifiers.
 
 Listens on 0.0.0.0:18080 and forwards POST /v1/chat/completions to DeepSeek with
-the host's DEEPSEEK_API_KEY.  Task containers reach it at the penguin-bench
-gateway (10.233.0.1:18080) with a dummy key; the real key never enters Docker.
+a key read from a private host file (recommended, ``--api-key-file``) or, for
+backward compatibility, DEEPSEEK_API_KEY.  Task containers reach it at the
+penguin-bench gateway (10.233.0.1:18080) with a dummy key; the real key never
+enters Docker or a task container.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 UPSTREAM = os.environ.get(
     "JUDGE_UPSTREAM", "https://api.deepseek.com/v1/chat/completions"
@@ -69,8 +73,25 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"judge proxy on 0.0.0.0:{PORT} -> {UPSTREAM}", flush=True)
+    global KEY, UPSTREAM, PORT
+    parser = argparse.ArgumentParser(description="Harbor MAT judge proxy")
+    parser.add_argument("--host", default="0.0.0.0", help="bind address (default: 0.0.0.0)")
+    parser.add_argument("--port", type=int, default=PORT, help="listen port (default: 18080)")
+    parser.add_argument(
+        "--api-key-file",
+        default=os.environ.get("JUDGE_API_KEY_FILE", ""),
+        help="private file holding the DeepSeek API key (preferred)",
+    )
+    parser.add_argument("--upstream", default=UPSTREAM, help="upstream Chat Completions URL")
+    args = parser.parse_args()
+    if args.api_key_file:
+        KEY = Path(args.api_key_file).read_text(encoding="utf-8").strip()
+    PORT = args.port
+    UPSTREAM = args.upstream
+    if not KEY:
+        print("warning: no judge key; pass --api-key-file or set DEEPSEEK_API_KEY", flush=True)
+    server = ThreadingHTTPServer((args.host, PORT), Handler)
+    print(f"judge proxy on {args.host}:{PORT} -> {UPSTREAM}", flush=True)
     server.serve_forever()
 
 

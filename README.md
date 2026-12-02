@@ -77,9 +77,14 @@ DeepSeek key on the host, so the real key never enters a task container.
 # once per host: the shared network used by the tasks
 docker network create --subnet 10.233.0.0/16 penguin-bench
 
-# on the host, keep it running while evaluating; the key stays in the process env
-export DEEPSEEK_API_KEY=...        # never commit it or put it on a command line
-python3 tools/judge_proxy.py --host 0.0.0.0 --port 18080
+# create a private key file once; never commit it or put the key on a command line
+mkdir -p ~/.config/mat-bench && chmod 700 ~/.config/mat-bench
+${EDITOR:-vi} ~/.config/mat-bench/judge.key   # paste the DeepSeek key, save, quit
+chmod 600 ~/.config/mat-bench/judge.key
+
+# on the host, keep the proxy running while evaluating
+python3 tools/judge_proxy.py --host 0.0.0.0 --port 18080 \
+  --api-key-file ~/.config/mat-bench/judge.key
 ```
 
 The proxy forwards Chat Completions requests to DeepSeek (default

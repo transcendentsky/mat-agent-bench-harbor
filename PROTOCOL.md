@@ -54,7 +54,8 @@ evaluation; use Train for optimization/iteration and keep Test held out.
 ## Judge and data privacy
 
 The judge proxy is required for a complete official score; run it on the host
-with the DeepSeek key in the process environment and expose it through the
-shared network (`10.233.0.1:18080`). The key must never be committed or passed on
-a command line. Generated tasks contain the official reference answers and are
-excluded from git; keep them, the job directories and raw traces private.
+with the DeepSeek key in a private key file (`--api-key-file`, mode 0600) and
+expose it through the shared network (`10.233.0.1:18080`). The key must never be
+committed, passed on a command line or written into a job file. Generated tasks
+contain the official reference answers and are excluded from git; keep them, the
+job directories and raw traces private.
