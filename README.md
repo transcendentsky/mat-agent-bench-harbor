@@ -26,8 +26,11 @@ splits/splits.json         fixed community split: all / train / test, seed 42
 tools/make_mat_task.py     one-task generator (official mat_bench 0.6.3)
 tools/mat-base/            Dockerfile and source for mat-bench-base:0.6.3
 tools/judge_proxy.py       local OpenAI-compatible DeepSeek judge proxy
+job.yaml                   example Harbor job for the complete 213-question set
 job-train.yaml             example Harbor job for the Train split
 job-test.yaml              example Harbor job for the Test split
+SOURCE.md                  upstream provenance and licence position
+LICENSE                    Apache-2.0 for this repository's original code
 requirements.txt           PyYAML only (the generator reads question.yaml)
 ```
 
@@ -145,8 +148,9 @@ setting, metrics, retries and reporting rules. In short:
 
 The question bank, prompts and reference answers belong to
 [AI4MS/mat_agent_bench](https://github.com/AI4MS/mat_agent_bench); the grader is
-the official `mat_bench` 0.6.3 package. See `tools/mat-base/README.md` and the
-upstream repository for attribution and licence terms. The generated tasks
+the official `mat_bench` 0.6.3 package. See [SOURCE.md](SOURCE.md),
+`tools/mat-base/README.md` and the upstream repository for attribution and
+licence terms. The generated tasks
 contain the reference answers in their `tests/` directories; keep
 `generated/`, `vendor/`, `jobs/` and raw traces private and never ship them to a
 solver. `splits/splits.json`, `prepare.py`, `tools/` and the job
