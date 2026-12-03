@@ -142,7 +142,10 @@ setting, metrics, retries and reporting rules. In short:
   Test.
 - One trial per question; never rerun a trial after the agent ran. Execution
   failures (no `agent_execution.started_at`, `server_failed`, `config_failed`,
-  requests=0) are not zero scores; record them separately.
+  requests=0) and grader failures (missing reward, grader crash,
+  `grading_error`) are not zero scores; record them separately. A grader
+  failure can be regraded from the saved answer without rerunning the solver,
+  with the retry disclosed.
 - Score = `verifier_result.rewards.reward` × 100. Report question pass (all
   criteria), criteria passed/total, mean weighted score, with the exact adapter
   commit, model, thinking level, budgets and judge endpoint.

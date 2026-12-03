@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -95,22 +96,35 @@ def main() -> int:
         parallel_checklist_workers=1,
     )
 
-    reward = float(record.overall_weighted_score) if record else 0.0
+    if record is None:
+        print("MAT grader returned no record; no reward written", flush=True)
+        return 1
+    if str(record.run_status or "").lower() == "grading_error":
+        print("MAT grader reported grading_error; no reward written", flush=True)
+        return 1
+    try:
+        reward = float(record.overall_weighted_score)
+    except (TypeError, ValueError):
+        print("MAT grader returned an invalid score; no reward written", flush=True)
+        return 1
+    if not math.isfinite(reward):
+        print("MAT grader returned a non-finite score; no reward written", flush=True)
+        return 1
     reward = max(0.0, min(1.0, reward))
     payload = {
         "question_id": args.question_id,
         "reward": reward,
-        "passed_count": record.passed_count if record else 0,
-        "total_count": record.total_count if record else 0,
-        "run_status": record.run_status if record else "missing",
+        "passed_count": record.passed_count,
+        "total_count": record.total_count,
+        "run_status": record.run_status,
         "criteria": {
             cid: {"passed": item.passed, "reason": item.reason}
-            for cid, item in ((record.criteria_results or {}).items() if record else [])
+            for cid, item in (record.criteria_results or {}).items()
         },
     }
     Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(payload, ensure_ascii=False))
-    return 0 if record and record.run_status == "completed" else 1
+    return 0
 
 
 if __name__ == "__main__":
@@ -189,19 +203,30 @@ chmod +x /tests/copy_agent.sh 2>/dev/null || true
 cd /tests && python3 verify.py --question-id "$CASE_ID" --workspace /app \
   --question-bank /tests/question_bank --output "$LOGS/score.json" \
   > "$LOGS/score-stdout.txt" 2>&1
-echo "verify.py exit status: $?"
+status=$?
+echo "verify.py exit status: $status"
+if [ "$status" -ne 0 ]; then
+  echo "grader failed; no reward written" >&2
+  exit 1
+fi
 python3 - "$LOGS" <<'EOF'
 import json
+import math
 import sys
 from pathlib import Path
 
 logs = Path(sys.argv[1])
 try:
     report = json.loads((logs / "score.json").read_text(encoding="utf-8"))
-    reward = float(report.get("reward", 0.0))
+    if "reward" not in report or report["reward"] is None:
+        raise ValueError("score report has no reward")
+    reward = float(report["reward"])
 except Exception as exc:
-    print(f"no usable score report: {exc}")
-    reward = 0.0
+    print(f"no usable score report: {exc}; no reward written")
+    raise SystemExit(1)
+if not math.isfinite(reward):
+    print("non-finite score; no reward written")
+    raise SystemExit(1)
 reward = max(0.0, min(1.0, reward))
 payload = {"reward": reward, "normalized_score": reward}
 (logs / "reward.json").write_text(json.dumps(payload) + "\\n", encoding="utf-8")

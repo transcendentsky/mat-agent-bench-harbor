@@ -43,11 +43,14 @@ evaluation; use Train for optimization/iteration and keep Test held out.
   `passed_count/total_count`, and `mean_weighted_score`.
 - Report split aggregates with a fixed denominator (107 Train, 106 Test, or 213
   complete). Never drop execution failures silently.
-- A trial has no score if the reward is missing, the agent never ran
-  (`server_failed`, `config_failed`, or requests=0). Record it separately; do
-  not record it as 0.
-- Retry only a trial whose agent never ran; use a new job name and state the
-  repair. Never rerun a trial after the agent has run, including a low score.
+- A trial has no score if the reward is missing, the grader crashed or reported
+  `grading_error`, or the agent never ran (`server_failed`, `config_failed`, or
+  requests=0). Record it separately; do not record it as 0. For a grader
+  failure, preserve `score-stdout.txt` and the saved answer and regrade from
+  that answer without rerunning the solver when possible, disclosing the retry.
+- Retry the solver only for a trial whose agent never ran; use a new job name
+  and state the repair. Never rerun a trial after the agent has run, including a
+  low score.
 - The LLM judge contributes noise; keep the judge proxy output and the exact
   judge model/version with the raw trial artifacts.
 
